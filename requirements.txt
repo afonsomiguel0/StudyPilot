@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+streamlit
+pydantic
+python-multipart
+pypdf
+sqlalchemy
+icalendar
+pytest
+ruff
