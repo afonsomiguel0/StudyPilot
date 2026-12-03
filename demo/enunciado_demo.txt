@@ -1,0 +1,7 @@
+Sistemas Distribuídos · Licenciatura em Engenharia Informática · 2026/2027
+Enunciado do trabalho prático (exemplo fictício para demonstração do StudyPilot)
+Objetivo: desenvolver um serviço de mensagens replicado e avaliar o seu desempenho.
+Entrega 1 – Relatório intercalar com a arquitetura proposta: até 18-12-2026, peso 20%.
+Entrega 2 – Implementação e testes do serviço replicado: até 08-01-2027, peso 30%.
+Apresentação e discussão do trabalho: 15 de janeiro de 2027, peso 10%.
+Trabalhos entregues fora do prazo sofrem penalização.
