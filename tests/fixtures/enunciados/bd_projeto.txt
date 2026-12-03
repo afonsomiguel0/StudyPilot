@@ -1,0 +1,6 @@
+Bases de Dados · Licenciatura em Engenharia Informática · 2026/2027
+Projeto prático em grupo: modelação e implementação de uma base de dados relacional.
+Entrega 1 – Modelo conceptual e lógico (diagrama ER e esquema relacional): até 20/11/2026, peso 15%.
+Entrega 2 – Implementação em SQL com consultas e procedimentos: até 18/12/2026, peso 25%.
+Apresentação oral do projeto: 8 de janeiro de 2027, peso 10%.
+Os trabalhos entregues fora do prazo não serão aceites.
