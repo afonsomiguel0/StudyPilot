@@ -1,0 +1,29 @@
+[project]
+name = "studypilot"
+version = "0.2.0"
+description = "Agente baseado em LLM para planeamento académico a partir de enunciados."
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DTZ", "RUF"]
+ignore = [
+    "RUF001",  # o texto em português usa legitimamente "–" e "×"
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# Padrão idiomático do FastAPI: Depends()/File() como valor por omissão.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["DTZ"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
