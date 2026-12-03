@@ -25,7 +25,7 @@ from app.domain.availability import Period, check_no_overlap
 from app.domain.errors import ConflictError, ExternalServiceError, InvalidInputError
 from app.domain.extraction_schema import MAX_TASK_MINUTES, MIN_TASK_MINUTES, ExtractionResult
 from app.domain.grounding import ground_extraction
-from app.domain.planner import PlannerConfig, PlanTask, generate_plan
+from app.domain.planner import PlannerConfig, PlanTask, ScheduledSession, generate_plan
 from app.infrastructure.database import (
     Availability,
     Course,
@@ -426,8 +426,17 @@ class PlanningService:
         start = start_date or today()
         # Nunca agendar no passado: se o plano começa hoje, só a partir da hora atual.
         not_before = now_time() if start == today() else None
+        busy = [
+            ScheduledSession(task_id=x.task_id, day=x.day, start=x.start, end=x.end)
+            for x in self.repo.sessions_in_force(start, exclude_project_id=project.id)
+        ]
         result = generate_plan(
-            tasks, periods, start, PlannerConfig(daily_limit_minutes=daily_limit_minutes), not_before=not_before
+            tasks,
+            periods,
+            start,
+            PlannerConfig(daily_limit_minutes=daily_limit_minutes),
+            not_before=not_before,
+            busy=busy,
         )
 
         for previous in project.plans:
@@ -474,3 +483,73 @@ class PlanningService:
         if plan is None:
             raise ConflictError("Este projeto ainda não tem plano gerado.")
         return plan
+
+
+# ---------------------------------------------------------------------------
+class AgendaService:
+    """«O meu dia»: aulas, indisponibilidades e sessões de estudo de TODOS os projetos num dia."""
+
+    def __init__(self, repo: Repository):
+        self.repo = repo
+
+    def day(self, day: date, now: time | None = None) -> dict:
+        user = self.repo.default_user()
+        sessions = [s for s in self.repo.sessions_in_force(day) if s.day == day]
+        items = []
+        outdated = set()
+        for s in sessions:
+            plan = s.plan
+            if plan.status == "desatualizado":
+                outdated.add(plan.project.title)
+            task = s.task
+            items.append(
+                {
+                    "kind": "estudo",
+                    "start": s.start,
+                    "end": s.end,
+                    "minutes": _minutes_between(s.start, s.end),
+                    "title": task.title,
+                    "deliverable_title": task.deliverable.title,
+                    "deadline": task.deliverable.deadline,
+                    "project_id": plan.project_id,
+                    "project_title": plan.project.title,
+                    "course_name": plan.project.course.name,
+                    "priority": task.priority,
+                }
+            )
+        for period in AvailabilityService(self.repo).periods():
+            if period.kind != "livre" and period.applies_to(day):
+                items.append(
+                    {
+                        "kind": period.kind,
+                        "start": period.start,
+                        "end": period.end,
+                        "minutes": _minutes_between(period.start, period.end),
+                        "title": "Aula" if period.kind == "aula" else "Indisponível",
+                    }
+                )
+        items.sort(key=lambda item: (item["start"], item["kind"] != "estudo"))
+
+        next_session = None
+        for s in self.repo.sessions_in_force(day):
+            if s.day > day or (now is None or s.end > now):
+                next_session = {
+                    "day": s.day,
+                    "start": s.start,
+                    "end": s.end,
+                    "title": s.task.title,
+                    "project_title": s.plan.project.title,
+                }
+                break
+        return {
+            "day": day,
+            "daily_limit_minutes": user.daily_limit_minutes,
+            "study_minutes": sum(i["minutes"] for i in items if i["kind"] == "estudo"),
+            "items": items,
+            "next_session": next_session,
+            "outdated_projects": sorted(outdated),
+        }
+
+
+def _minutes_between(start: time, end: time) -> int:
+    return (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)

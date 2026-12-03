@@ -6,6 +6,7 @@ database.py.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import TypeVar
 from uuid import uuid4
@@ -21,6 +22,7 @@ from app.infrastructure.database import (
     Document,
     Extraction,
     Plan,
+    PlannedSession,
     Project,
     Task,
     User,
@@ -119,6 +121,18 @@ class Repository:
             .limit(1)
         )
         return self.session.scalar(stmt)
+
+    def sessions_in_force(self, from_day: date, exclude_project_id: int | None = None) -> list[PlannedSession]:
+        """Sessões dos planos em vigor (ativos ou desatualizados) a partir de um dia."""
+        stmt = (
+            select(PlannedSession)
+            .join(Plan)
+            .where(Plan.status.in_(("ativo", "desatualizado")), PlannedSession.day >= from_day)
+            .order_by(PlannedSession.day, PlannedSession.start)
+        )
+        if exclude_project_id is not None:
+            stmt = stmt.where(Plan.project_id != exclude_project_id)
+        return list(self.session.scalars(stmt))
 
     def mark_plans_outdated(self, project_id: int | None = None) -> None:
         """Marca como «desatualizado» o plano ativo de um projeto (ou de todos, se None).

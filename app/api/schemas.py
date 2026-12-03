@@ -171,6 +171,37 @@ class ExplanationOut(BaseModel):
     text: str
 
 
+class AgendaItemOut(BaseModel):
+    kind: str  # estudo | aula | indisponivel
+    start: time
+    end: time
+    minutes: int
+    title: str
+    deliverable_title: str | None = None
+    deadline: date | None = None
+    project_id: int | None = None
+    project_title: str | None = None
+    course_name: str | None = None
+    priority: str | None = None
+
+
+class NextSessionOut(BaseModel):
+    day: date
+    start: time
+    end: time
+    title: str
+    project_title: str
+
+
+class AgendaOut(BaseModel):
+    day: date
+    daily_limit_minutes: int
+    study_minutes: int
+    items: list[AgendaItemOut]
+    next_session: NextSessionOut | None
+    outdated_projects: list[str]
+
+
 class PlanOut(BaseModel):
     id: int
     project_id: int
