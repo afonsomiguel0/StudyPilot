@@ -1,0 +1,23 @@
+erDiagram
+    direction LR
+    UTILIZADOR ||--o{ UNIDADE_CURRICULAR : tem
+    UTILIZADOR ||--o{ DISPONIBILIDADE : regista
+    UNIDADE_CURRICULAR ||--o{ PROJETO : tem
+    PROJETO ||--o{ DOCUMENTO : tem
+    PROJETO ||--o{ PLANO : tem
+    DOCUMENTO ||--o| EXTRACAO : gera
+    EXTRACAO ||--o{ ENTREGAVEL : identifica
+    ENTREGAVEL ||--o{ TAREFA : decompoe
+    PLANO ||--o{ SESSAO_PLANEADA : agenda
+    TAREFA ||--o{ SESSAO_PLANEADA : "é agendada em"
+
+    UTILIZADOR { int id string nome string email "opcional" int limite_diario }
+    UNIDADE_CURRICULAR { int id string nome string ano_letivo }
+    PROJETO { int id string titulo string estado datetime criado_em }
+    DOCUMENTO { int id string nome string estado int paginas text texto "novo" }
+    EXTRACAO { int id text json_original string validacao json avisos "novo" string extrator "novo" }
+    ENTREGAVEL { int id string titulo date prazo float peso bool confirmado text evidencia "novo" }
+    TAREFA { int id string titulo int duracao string prioridade string estado int posicao "novo" }
+    DISPONIBILIDADE { int id int dia_semana "ou" date data time inicio time fim string tipo }
+    PLANO { int id int versao string estado date inicio "novo" json justificacao "novo" }
+    SESSAO_PLANEADA { int id date data time inicio time fim string estado }
