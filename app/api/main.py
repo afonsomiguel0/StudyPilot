@@ -249,6 +249,12 @@ def create_app(settings: Settings | None = None, llm_client: LLMClient | None = 
     def create_availability(body: schemas.AvailabilityIn, repo: Repository = Depends(get_repo)):
         return AvailabilityService(repo).create(body.kind, body.start, body.end, body.weekday, body.specific_date)
 
+    @app.put("/api/availability/daily-limit", response_model=schemas.AvailabilityList, tags=["US04 disponibilidade"])
+    def set_daily_limit(body: schemas.DailyLimitIn, repo: Repository = Depends(get_repo)):
+        service = AvailabilityService(repo)
+        service.set_daily_limit(body.daily_limit_minutes)
+        return schemas.AvailabilityList(daily_limit_minutes=service.daily_limit(), periods=service.list())
+
     @app.delete("/api/availability/{availability_id}", status_code=204, tags=["US04 disponibilidade"])
     def delete_availability(availability_id: int, repo: Repository = Depends(get_repo)):
         AvailabilityService(repo).delete(availability_id)

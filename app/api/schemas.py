@@ -57,6 +57,10 @@ class AvailabilityIn(Strict):
     specific_date: date | None = None
 
 
+class DailyLimitIn(Strict):
+    daily_limit_minutes: int
+
+
 class PlanRequest(Strict):
     daily_limit_minutes: int = 180
     start_date: date | None = None
