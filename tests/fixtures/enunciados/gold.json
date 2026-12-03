@@ -1,0 +1,15 @@
+{
+  "_nota": "Anotação manual (ground truth) feita pela equipa para medir a exatidão da extração (Sprint 0, secção 7).",
+  "lp_sprint2.txt": [
+    {"title": "Codificação e testes", "deadline": "2026-12-03", "weight_percent": 30}
+  ],
+  "bd_projeto.txt": [
+    {"title": "Modelo conceptual e lógico", "deadline": "2026-11-20", "weight_percent": 15},
+    {"title": "Implementação em SQL", "deadline": "2026-12-18", "weight_percent": 25},
+    {"title": "Apresentação oral", "deadline": "2027-01-08", "weight_percent": 10}
+  ],
+  "ia_trabalho.txt": [
+    {"title": "Relatório final", "deadline": "2027-01-10", "weight_percent": 40},
+    {"title": "Discussão individual", "deadline": null, "weight_percent": null}
+  ]
+}

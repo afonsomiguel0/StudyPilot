@@ -1,0 +1,7 @@
+Laboratório de Programação [22356] · ISLA Gaia · 2026/2027
+Sprint 2 · Desenvolvimento (Codificação e Testes)
+Objetivo: implementar as User Stories priorizadas no Sprint 1, com testes funcionais.
+Entregável (iii) Codificação e testes: demonstração ao vivo, repositório e registo de testes.
+Data limite de entrega: 03-12-2026 · Ponderação: 30% da nota final.
+Penalização por atraso consoante o número de datas em atraso.
+Sprint Review com demonstração ao vivo do código e dos testes realizados.

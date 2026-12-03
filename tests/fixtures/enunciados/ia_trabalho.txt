@@ -1,0 +1,4 @@
+Inteligência Artificial · Trabalho individual
+Desenvolva um agente que resolva o problema proposto e escreva um relatório técnico.
+O relatório final deve ser submetido no Moodle até 2027-01-10 e vale 40% da classificação.
+Será ainda realizada uma discussão individual do trabalho, em data a anunciar.
