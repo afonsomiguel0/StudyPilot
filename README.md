@@ -1,5 +1,7 @@
 # StudyPilot
 
+[![CI](https://github.com/afonsomiguel0/StudyPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/afonsomiguel0/StudyPilot/actions/workflows/ci.yml)
+
 Agente que transforma os **enunciados em PDF** das unidades curriculares num **plano semanal de estudo**
 realista, explicado e ajustado ao horário do estudante.
 
@@ -29,8 +31,10 @@ PDF ──► pypdf ──► extrator (LLM ou regras) ──► validação JSO
 | US06 | Justificação das prioridades | ✅ Concluída |
 | US07–US10 | Progresso, replaneamento, exportação .ics, eliminação de dados | Sprint 3 (planeado desde o Sprint 1) |
 
-Testes: **99 testes automáticos** (unitários + integração), todos a passar — ver
-[`docs/registo-testes.md`](docs/registo-testes.md).
+Testes: **102 testes automáticos** (unitários + integração), todos a passar, com rastreabilidade para cada
+User Story e cada requisito não funcional — ver [`docs/registo-testes.md`](docs/registo-testes.md).
+A arquitetura e a fronteira entre o LLM e o planeador estão em [`docs/arquitetura.md`](docs/arquitetura.md)
+(diagramas de sequência, de classes e modelo de dados).
 
 ## Requisitos
 
@@ -87,7 +91,7 @@ entregáveis, regista um horário igual ao wireframe 4 do Sprint 1 e gera o plan
 ## Testes
 
 ```bash
-pytest                                   # 99 testes, ~2 s, sem rede nem chaves
+pytest                                   # 102 testes, ~2 s, sem rede nem chaves
 pytest -v tests/unit/test_us05_planner.py
 ruff check . && ruff format --check .    # qualidade de código (igual ao CI)
 python scripts/evaluate_extraction.py    # exatidão da extração vs. anotações manuais
@@ -124,7 +128,7 @@ app/
 │   └── llm/                Cliente LLM compatível com OpenAI + extrator por regras
 └── config.py               Configuração a partir do .env
 tests/
-├── unit/                   Um ficheiro por User Story (US01–US06)
+├── unit/                   Um ficheiro por User Story (US01–US06) + NF06 (segredos)
 ├── integration/            Percurso completo pela API e base de dados
 └── fixtures/enunciados/    Enunciados de teste + anotação manual (gold.json)
 scripts/                    seed_demo.py, evaluate_extraction.py
@@ -144,6 +148,7 @@ docs/                       ADRs, documentação "as built", contrato de API, gu
 
 ## Documentação
 
+* [`docs/arquitetura.md`](docs/arquitetura.md) — diagramas de sequência, de classes e modelo de dados
 * [`docs/as-built.md`](docs/as-built.md) — divergências face ao desenho do Sprint 1 e justificação
 * [`docs/api.md`](docs/api.md) — contrato da API tal como implementado
 * [`docs/adr/`](docs/adr/) — decisões de arquitetura
