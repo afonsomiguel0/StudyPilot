@@ -259,13 +259,14 @@ def generate_plan(
         if not_before is not None:
             finished_at[task.deliverable_id] = not_before
 
+        label_task = (
+            f"«{task.title}»" if task.deliverable_title in task.title else f"«{task.title}» ({task.deliverable_title})"
+        )
         if days_left <= 0:
-            warnings.append(
-                f"«{task.title}» ({task.deliverable_title}): o prazo já passou ou é hoje; a tarefa não foi agendada."
-            )
+            warnings.append(f"{label_task}: o prazo já passou ou é hoje; a tarefa não foi agendada.")
         elif unscheduled:
             warnings.append(
-                f"«{task.title}» ({task.deliverable_title}): faltam {unscheduled} min sem lugar antes do prazo. "
+                f"{label_task}: faltam {unscheduled // 60} h {unscheduled % 60:02d} sem lugar antes do prazo. "
                 "Acrescente períodos livres, aumente o limite diário ou reveja a estimativa."
             )
 
