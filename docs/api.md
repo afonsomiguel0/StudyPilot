@@ -36,8 +36,12 @@ Base: `http://127.0.0.1:8000`. Documentação interativa gerada pelo FastAPI em 
 | `/api/tasks/{id}` | DELETE | US03: remover uma tarefa |
 | `/api/availability` | GET | Listar períodos e limite diário |
 | `/api/availability/{id}` | DELETE | Corrigir o horário |
+| `/api/availability/daily-limit` | PUT | Guardar o limite diário no perfil sem gerar o plano (03-12) |
 | `/api/projects/{id}/plans/active` | GET | Plano em vigor (a versão mais recente) |
 | `/api/plans/{id}` | GET | Consultar uma versão do plano e a sua justificação (US06) |
+
+Estados do plano: `ativo` (em vigor), `desatualizado` (em vigor, mas a extração, a revisão ou o horário mudaram
+depois de ser gerado) e `substituido` (existe uma versão mais recente).
 
 ## Exemplo — resposta de `POST /api/projects/1/plans` (resumida)
 

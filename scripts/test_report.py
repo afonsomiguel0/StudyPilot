@@ -132,7 +132,8 @@ PLAN = [
         "Unitário",
         ["test_US03_"],
         "Rever, corrigir e confirmar a extração",
-        "Editar título/prazo/peso; confirmar sem prazo; sem tarefas; peso 150; duração 10 min; remover última tarefa",
+        "Editar título/prazo/peso; confirmar sem prazo; sem tarefas; peso 150; duração 10 min; remover última tarefa; "
+        "editor de tarefas com linha sem minutos",
         "Alterações guardadas; confirmações inválidas recusadas com mensagem; valores fora do intervalo recusados",
     ),
     (
@@ -140,9 +141,11 @@ PLAN = [
         "US03",
         "Integração",
         ["test_INT_US03_"],
-        "Revisão pela API",
-        "POST/PATCH/DELETE de tarefas e entregáveis; PATCH com campo desconhecido",
-        "201/200/204; confirmar sem prazo → 422 «Indique o prazo»; campo desconhecido → 422",
+        "Revisão pela API e plano desatualizado",
+        "POST/PATCH/DELETE de tarefas e entregáveis; PATCH com campo desconhecido; alterar uma tarefa depois de "
+        "gerar o plano",
+        "201/200/204; confirmar sem prazo → 422 «Indique o prazo»; campo desconhecido → 422; plano passa a "
+        "«desatualizado» e volta a «ativo» ao gerar de novo",
     ),
     (
         "T14",
@@ -173,9 +176,10 @@ PLAN = [
         "US04",
         "Integração",
         ["test_INT_US04_"],
-        "Horário pela API",
-        "Criar, listar e apagar; criar sobreposto; hora de fim antes do início",
-        "201/204; 409 «sobrepõe-se»; 422",
+        "Horário e limite diário pela API",
+        "Criar, listar e apagar; criar sobreposto; hora de fim antes do início; mudar o horário depois do plano; "
+        "guardar limite diário",
+        "201/204; 409 «sobrepõe-se»; 422; plano «desatualizado»; limite guardado (422 se < 30)",
     ),
     (
         "T17",
@@ -227,10 +231,11 @@ PLAN = [
         "T21",
         "US05",
         "Unitário",
-        ["test_US05_avisa_quando", "test_US05_nao_agenda"],
-        "Capacidade insuficiente e prazo passado",
-        "Tarefa de 900 min com 2 dias até ao prazo; prazo ontem",
-        "Minutos em falta reportados com aviso; tarefa com prazo passado não agendada e assinalada",
+        ["test_US05_avisa_quando", "test_US05_nao_agenda", "test_US05_sem_not_before"],
+        "Capacidade insuficiente, prazo passado e horas já passadas",
+        "Tarefa de 900 min com 2 dias até ao prazo; prazo ontem; plano gerado hoje às 16:50",
+        "Minutos em falta reportados com aviso; tarefa com prazo passado não agendada; nenhuma sessão antes das "
+        "17:00 do próprio dia",
     ),
     (
         "T22",
