@@ -1,0 +1,9 @@
+# Configuração da interface Streamlit do StudyPilot
+[client]
+toolbarMode = "minimal"   # esconde o botão "Deploy" e menus de programador
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#1B6E5A"
