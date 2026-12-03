@@ -3,6 +3,7 @@ com base de dados SQLite em memória, PDF verdadeiro e LLM falso."""
 
 import dataclasses
 from datetime import date
+from itertools import pairwise
 
 from fastapi.testclient import TestClient
 
@@ -323,3 +324,57 @@ def test_INT_US04_limite_diario_fica_guardado_no_perfil(client):
     assert response.status_code == 200
     assert client.get("/api/availability").json()["daily_limit_minutes"] == 120
     assert client.put("/api/availability/daily-limit", json={"daily_limit_minutes": 5}).status_code == 422
+
+
+# Vários projetos e «O meu dia» -------------------------------------------------------------------
+def _confirmed_project(client, sample_pdf, title):
+    project_id = create_project(client, title)
+    confirm_all(client, extract(client, upload(client, project_id, sample_pdf).json()["id"]).json())
+    return project_id
+
+
+def test_INT_US05_dois_projetos_nunca_ficam_a_mesma_hora_nem_passam_o_limite(client, sample_pdf):
+    """Regressão (03-12): cada projeto era planeado sem ver os outros."""
+    for weekday in range(7):
+        client.post("/api/availability", json={"kind": "livre", "weekday": weekday, "start": "14:00", "end": "18:00"})
+    plans = [
+        client.post(
+            f"/api/projects/{_confirmed_project(client, sample_pdf, t)}/plans",
+            json={"start_date": START, "daily_limit_minutes": 180},
+        ).json()
+        for t in ("Projeto A", "Projeto B")
+    ]
+    intervals: dict[str, list[tuple[str, str]]] = {}
+    per_day: dict[str, int] = {}
+    for plan in plans:
+        for s in plan["sessions"]:
+            intervals.setdefault(s["day"], []).append((s["start"], s["end"]))
+            per_day[s["day"]] = per_day.get(s["day"], 0) + s["minutes"]
+    for slots in intervals.values():
+        slots.sort()
+        assert all(end <= nxt for (_, end), (nxt, _) in pairwise(slots))
+    assert max(per_day.values()) <= 180
+
+
+def test_INT_meu_dia_junta_aulas_e_sessoes_de_todos_os_projetos(client, sample_pdf):
+    client.post("/api/availability", json={"kind": "aula", "weekday": 0, "start": "09:00", "end": "13:00"})
+    client.post("/api/availability", json={"kind": "livre", "weekday": 0, "start": "14:00", "end": "18:00"})
+    for t in ("Projeto A", "Projeto B"):
+        client.post(f"/api/projects/{_confirmed_project(client, sample_pdf, t)}/plans", json={"start_date": START})
+    day = client.get("/api/agenda", params={"day": START}).json()  # segunda-feira
+    kinds = [i["kind"] for i in day["items"]]
+    assert kinds[0] == "aula" and kinds.count("estudo") >= 2
+    assert {i["project_title"] for i in day["items"] if i["kind"] == "estudo"} == {"Projeto A", "Projeto B"}
+    assert [i["start"] for i in day["items"]] == sorted(i["start"] for i in day["items"])
+    assert day["study_minutes"] <= day["daily_limit_minutes"]
+    assert day["next_session"] is not None
+
+
+def test_INT_meu_dia_sem_sessoes_indica_a_proxima(client, sample_pdf):
+    client.post("/api/availability", json={"kind": "livre", "weekday": 2, "start": "14:00", "end": "18:00"})
+    client.post(
+        f"/api/projects/{_confirmed_project(client, sample_pdf, 'Projeto A')}/plans", json={"start_date": START}
+    )
+    day = client.get("/api/agenda", params={"day": START}).json()  # segunda: só há tempo livre à quarta
+    assert [i for i in day["items"] if i["kind"] == "estudo"] == []
+    assert day["next_session"]["day"] == "2026-11-04"

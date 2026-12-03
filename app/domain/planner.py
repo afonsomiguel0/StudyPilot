@@ -16,6 +16,8 @@ Regras, todas fundamentadas no artigo do Sprint 0:
 * O trabalho tem de terminar antes do dia do prazo (o próprio dia não conta).
 * Dentro de um entregável, as tarefas respeitam a ordem do enunciado: uma tarefa
   só começa depois de terminada a última sessão da tarefa anterior.
+* As sessões já marcadas por outros projetos (`busy`) contam como tempo ocupado e
+  para o limite diário: dois projetos nunca ficam à mesma hora.
 * No primeiro dia, nenhuma sessão começa antes de `not_before` (a hora atual,
   quando o plano é gerado para hoje): nunca se agenda trabalho no passado.
 """
@@ -127,7 +129,15 @@ def _to_time(minutes: int) -> time:
 class _Calendar:
     """Estado mutável das janelas livres e dos minutos usados por dia."""
 
-    def __init__(self, start: date, end: date, periods: list[Period], daily_limit: int, first_day_from: int = 0):
+    def __init__(
+        self,
+        start: date,
+        end: date,
+        periods: list[Period],
+        daily_limit: int,
+        first_day_from: int = 0,
+        busy: list[ScheduledSession] | None = None,
+    ):
         self.daily_limit = daily_limit
         self.windows: dict[date, list[tuple[int, int]]] = {}
         self.used: dict[date, int] = {}
@@ -140,6 +150,22 @@ class _Calendar:
             self.windows[day] = windows
             self.used[day] = 0
             day += timedelta(days=1)
+        for session in busy or []:
+            if session.day not in self.windows:
+                continue
+            start_min = session.start.hour * 60 + session.start.minute
+            end_min = session.end.hour * 60 + session.end.minute
+            remaining = []
+            for s, e in self.windows[session.day]:
+                if end_min <= s or start_min >= e:
+                    remaining.append((s, e))
+                    continue
+                if start_min > s:
+                    remaining.append((s, start_min))
+                if end_min < e:
+                    remaining.append((end_min, e))
+            self.windows[session.day] = remaining
+            self.used[session.day] += end_min - start_min
 
     def days(self, until: date) -> list[date]:
         return [d for d in sorted(self.windows) if d <= until]
@@ -192,10 +218,12 @@ def generate_plan(
     start_date: date,
     config: PlannerConfig | None = None,
     not_before: time | None = None,
+    busy: list[ScheduledSession] | None = None,
 ) -> PlanResult:
     """Gera o plano. Função pura: o resultado só depende dos argumentos (NF04).
 
     `not_before` (opcional) é a hora a partir da qual se pode agendar no primeiro dia.
+    `busy` (opcional) são sessões já marcadas noutros projetos, tratadas como ocupadas.
     """
     config = config or PlannerConfig()
     if config.daily_limit_minutes < config.min_session_minutes:
@@ -220,7 +248,9 @@ def generate_plan(
 
     last_day = max((item[6] for item in scored), default=start_date) - timedelta(days=1)
     first_day_from = round_up(not_before.hour * 60 + not_before.minute) if not_before else 0
-    calendar = _Calendar(start_date, max(last_day, start_date), periods, config.daily_limit_minutes, first_day_from)
+    calendar = _Calendar(
+        start_date, max(last_day, start_date), periods, config.daily_limit_minutes, first_day_from, busy
+    )
 
     sessions: list[ScheduledSession] = []
     explanations: list[TaskExplanation] = []

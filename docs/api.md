@@ -36,6 +36,7 @@ Base: `http://127.0.0.1:8000`. Documentação interativa gerada pelo FastAPI em 
 | `/api/tasks/{id}` | DELETE | US03: remover uma tarefa |
 | `/api/availability` | GET | Listar períodos e limite diário |
 | `/api/availability/{id}` | DELETE | Corrigir o horário |
+| `/api/agenda?day=AAAA-MM-DD` | GET | «O meu dia»: aulas, indisponibilidades e sessões de todos os projetos num dia (hoje por omissão), com a próxima sessão (03-12) |
 | `/api/availability/daily-limit` | PUT | Guardar o limite diário no perfil sem gerar o plano (03-12) |
 | `/api/projects/{id}/plans/active` | GET | Plano em vigor (a versão mais recente) |
 | `/api/plans/{id}` | GET | Consultar uma versão do plano e a sua justificação (US06) |

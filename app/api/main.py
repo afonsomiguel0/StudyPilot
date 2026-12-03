@@ -7,6 +7,7 @@ Documentação interativa: http://127.0.0.1:8000/docs
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import date
 
 from fastapi import Depends, FastAPI, File, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import schemas
 from app.application.services import (
+    AgendaService,
     AvailabilityService,
     DeliverableChanges,
     DocumentService,
@@ -22,7 +24,7 @@ from app.application.services import (
     ProjectService,
     ReviewService,
 )
-from app.config import Settings, get_settings, today
+from app.config import Settings, get_settings, now_time, today
 from app.domain.errors import (
     ConflictError,
     ExternalServiceError,
@@ -275,6 +277,13 @@ def create_app(settings: Settings | None = None, llm_client: LLMClient | None = 
     @app.get("/api/plans/{plan_id}", response_model=schemas.PlanOut, tags=["US05/US06 plano"])
     def get_plan(plan_id: int, repo: Repository = Depends(get_repo)):
         return plan_out(PlanningService(repo).get(plan_id))
+
+    # O meu dia -----------------------------------------------------------------------
+    @app.get("/api/agenda", response_model=schemas.AgendaOut, tags=["O meu dia"])
+    def agenda(day: date | None = None, repo: Repository = Depends(get_repo)):
+        """Aulas, indisponibilidades e sessões de estudo de todos os projetos num dia (hoje por omissão)."""
+        target = day or today()
+        return AgendaService(repo).day(target, now_time() if target == today() else None)
 
     return app
 

@@ -177,3 +177,15 @@ def test_US05_sem_not_before_o_primeiro_dia_comeca_no_inicio_da_janela():
     periods = [Period("livre", time(9), time(18), weekday=d) for d in range(7)]
     result = generate_plan([task(1, 60, 7)], periods, START)
     assert result.sessions[0].start == time(9)
+
+
+def test_US05_respeita_sessoes_ja_marcadas_noutros_projetos():
+    """Regressão (03-12): dois projetos ficavam com sessões à mesma hora e o limite diário era ultrapassado."""
+    from app.domain.planner import ScheduledSession
+
+    periods = [Period("livre", time(14), time(18), weekday=d) for d in range(7)]
+    busy = [ScheduledSession(task_id=99, day=START, start=time(14), end=time(16))]
+    result = generate_plan([task(1, 60, 7)], periods, START, PlannerConfig(daily_limit_minutes=180), busy=busy)
+    first_day = [s for s in result.sessions if s.day == START]
+    assert all(to_min(s.start) >= 16 * 60 for s in first_day)  # não se sobrepõe às 14–16
+    assert sum(s.minutes for s in first_day) <= 180 - 120  # o limite diário conta com as 2 h já marcadas

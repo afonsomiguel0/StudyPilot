@@ -31,7 +31,7 @@ PDF ──► pypdf ──► extrator (LLM ou regras) ──► validação JSO
 | US06 | Justificação das prioridades | ✅ Concluída |
 | US07–US10 | Progresso, replaneamento, exportação .ics, eliminação de dados | Sprint 3 (planeado desde o Sprint 1) |
 
-Testes: **112 testes automáticos** (unitários + integração), todos a passar, com rastreabilidade para cada
+Testes: **116 testes automáticos** (unitários + integração), todos a passar, com rastreabilidade para cada
 User Story e cada requisito não funcional — ver [`docs/registo-testes.md`](docs/registo-testes.md).
 A arquitetura e a fronteira entre o LLM e o planeador estão em [`docs/arquitetura.md`](docs/arquitetura.md)
 (diagramas de sequência, de classes e modelo de dados).
@@ -96,7 +96,7 @@ entregáveis, regista um horário igual ao wireframe 4 do Sprint 1 e gera o plan
 ## Testes
 
 ```bash
-pytest                                   # 112 testes, ~2 s, sem rede nem chaves
+pytest                                   # 116 testes, ~2 s, sem rede nem chaves
 pytest -v tests/unit/test_us05_planner.py
 ruff check . && ruff format --check .    # qualidade de código (igual ao CI)
 python scripts/evaluate_extraction.py    # exatidão da extração vs. anotações manuais
@@ -140,12 +140,19 @@ scripts/                    seed_demo.py, evaluate_extraction.py
 docs/                       ADRs, documentação "as built", contrato de API, guião da demonstração
 ```
 
+## Usar no dia a dia
+
+A página **📅 O meu dia** mostra, para cada dia, as aulas, os períodos indisponíveis e as sessões de estudo de
+todos os projetos, por ordem de hora, com o que está a decorrer «agora» e o que vem «a seguir». A página inicial
+mostra o resumo de hoje.
+
 ## Como funciona o plano
 
 * **Prioridade = peso na nota × urgência**, com urgência = 1 / (1 + dias até ao prazo).
 * **Margem de 25%** sobre cada estimativa (falácia do planeamento, Buehler et al., 1994).
 * **Prática distribuída** (Dunlosky et al., 2013): sessões de no máximo 90 min, uma por tarefa por dia
   sempre que possível.
+* Com vários projetos, as sessões nunca ficam à mesma hora e o limite diário é partilhado.
 * Respeita o **limite diário**, nunca usa horas de aula ou indisponíveis (NF05) e termina antes do dia do
   prazo.
 * Dentro de cada entregável, as tarefas seguem a ordem do enunciado.
