@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -17,6 +17,11 @@ TIMEZONE = ZoneInfo("Europe/Lisbon")
 def today() -> date:
     """Data de hoje no fuso horário de Portugal (o planeador nunca lê o relógio)."""
     return datetime.now(TIMEZONE).date()
+
+
+def now_time() -> time:
+    """Hora atual em Portugal, usada para não agendar sessões no passado."""
+    return datetime.now(TIMEZONE).time().replace(second=0, microsecond=0)
 
 
 def _load_dotenv(path: Path = Path(".env")) -> None:

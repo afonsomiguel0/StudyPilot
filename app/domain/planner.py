@@ -16,6 +16,8 @@ Regras, todas fundamentadas no artigo do Sprint 0:
 * O trabalho tem de terminar antes do dia do prazo (o próprio dia não conta).
 * Dentro de um entregável, as tarefas respeitam a ordem do enunciado: uma tarefa
   só começa depois de terminada a última sessão da tarefa anterior.
+* No primeiro dia, nenhuma sessão começa antes de `not_before` (a hora atual,
+  quando o plano é gerado para hoje): nunca se agenda trabalho no passado.
 """
 
 from __future__ import annotations
@@ -125,13 +127,17 @@ def _to_time(minutes: int) -> time:
 class _Calendar:
     """Estado mutável das janelas livres e dos minutos usados por dia."""
 
-    def __init__(self, start: date, end: date, periods: list[Period], daily_limit: int):
+    def __init__(self, start: date, end: date, periods: list[Period], daily_limit: int, first_day_from: int = 0):
         self.daily_limit = daily_limit
         self.windows: dict[date, list[tuple[int, int]]] = {}
         self.used: dict[date, int] = {}
         day = start
         while day <= end:
-            self.windows[day] = free_windows(day, periods)
+            windows = free_windows(day, periods)
+            if day == start and first_day_from > 0:
+                windows = [(max(s, first_day_from), e) for s, e in windows if e > first_day_from]
+                windows = [(s, e) for s, e in windows if e > s]
+            self.windows[day] = windows
             self.used[day] = 0
             day += timedelta(days=1)
 
@@ -185,8 +191,12 @@ def generate_plan(
     periods: list[Period],
     start_date: date,
     config: PlannerConfig | None = None,
+    not_before: time | None = None,
 ) -> PlanResult:
-    """Gera o plano. Função pura: o resultado só depende dos argumentos (NF04)."""
+    """Gera o plano. Função pura: o resultado só depende dos argumentos (NF04).
+
+    `not_before` (opcional) é a hora a partir da qual se pode agendar no primeiro dia.
+    """
     config = config or PlannerConfig()
     if config.daily_limit_minutes < config.min_session_minutes:
         raise ValueError("O limite diário tem de ser pelo menos igual à duração mínima de uma sessão.")
@@ -209,7 +219,8 @@ def generate_plan(
     best = scored[0][0] if scored else 0.0
 
     last_day = max((item[6] for item in scored), default=start_date) - timedelta(days=1)
-    calendar = _Calendar(start_date, max(last_day, start_date), periods, config.daily_limit_minutes)
+    first_day_from = round_up(not_before.hour * 60 + not_before.minute) if not_before else 0
+    calendar = _Calendar(start_date, max(last_day, start_date), periods, config.daily_limit_minutes, first_day_from)
 
     sessions: list[ScheduledSession] = []
     explanations: list[TaskExplanation] = []
