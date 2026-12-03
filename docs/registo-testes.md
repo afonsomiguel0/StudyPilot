@@ -1,7 +1,7 @@
 # Plano e registo de testes funcionais — Sprint 2
 
-Gerado por `python scripts/test_report.py` em **03-12-2026 17:20** (resultados reais desta execução).
-Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.xml`.
+Gerado por `python scripts/test_report.py` em **03-12-2026 17:38** (resultados reais desta execução).
+Testes automáticos: **116 de 116 passaram**. Relatório JUnit: `reports/junit.xml`.
 
 | ID | US | Tipo | Descrição | Passos | Resultado esperado | Resultado obtido | N.º testes |
 |---|---|---|---|---|---|---|---|
@@ -21,12 +21,12 @@ Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.x
 | T14 | US04 | Unitário | Validar períodos de disponibilidade | Fim antes do início; duração zero; tipo desconhecido; sem dia; dia e data; dia 7 | Erro com mensagem específica em cada caso | Passou | 7 |
 | T15 | US04 | Unitário | Sobreposições e janelas livres (NF05) | Aula seg 9–11 + livre seg 10:30–12; períodos encostados; exceção pontual; livre 9–20 − aula 11–13 − indisp. 15–16 | Sobreposição recusada; encostados e exceção aceites; janelas 9–11, 13–15, 16–20 | Passou | 4 |
 | T16 | US04 | Integração | Horário e limite diário pela API | Criar, listar e apagar; criar sobreposto; hora de fim antes do início; mudar o horário depois do plano; guardar limite diário | 201/204; 409 «sobrepõe-se»; 422; plano «desatualizado»; limite guardado (422 se < 30) | Passou | 5 |
-| T17 | US05 | Unitário | Sessões só em tempo livre e sem sobreposição (NF05) | 5 entregáveis × 200 min com o horário do wireframe 4 | Todas as sessões dentro de janelas livres e sem sobreposições entre si | Passou | 2 |
+| T17 | US05 | Unitário | Sessões só em tempo livre e sem sobreposição, também entre projetos (NF05) | 5 entregáveis × 200 min com o horário do wireframe 4; sessão de outro projeto marcada das 14 às 16 | Todas as sessões dentro de janelas livres e sem sobreposições; nada entre as 14 e as 16 e limite diário partilhado | Passou | 3 |
 | T18 | US05 | Unitário | Regras do planeador: margem, limite diário, sessões e prazo | Limite 120 min/dia; tarefa de 600 min; tarefa de 120 min; 240 min a 10 dias; prazo a 4 dias; sem prazo | ≤120 min/dia; sessões ≤90 min; 150 min (=120×1,25); 4 sessões em 4 dias; nada no dia do prazo; horizonte 28 dias | Passou | 8 |
 | T19 | US05 | Unitário | Ordem do plano: prioridade e ordem das tarefas | Entregável urgente (20%, 3 dias) vs. pesado e tardio (50%, 20 dias); Analisar → Desenvolver → Rever | O urgente é agendado primeiro; tarefas do mesmo entregável pela ordem do enunciado | Passou | 2 |
 | T20 | US05 | Unitário | Determinismo do plano (NF04) | Gerar duas vezes com os mesmos dados; gerar com os dados baralhados | Planos idênticos | Passou | 2 |
 | T21 | US05 | Unitário | Capacidade insuficiente, prazo passado e horas já passadas | Tarefa de 900 min com 2 dias até ao prazo; prazo ontem; plano gerado hoje às 16:50 | Minutos em falta reportados com aviso; tarefa com prazo passado não agendada; nenhuma sessão antes das 17:00 do próprio dia | Passou | 4 |
-| T22 | US05 | Integração | Gerar o plano pela API | Gerar sem confirmações; sem período livre; limite 5 min; gerar 2 vezes; limite 60 min | 409; 409; 422; versões 1 e 2 (v1 substituída, sessões iguais); ≤60 min por dia | Passou | 5 |
+| T22 | US05 | Integração | Gerar o plano pela API | Gerar sem confirmações; sem período livre; limite 5 min; gerar 2 vezes; limite 60 min | 409; 409; 422; versões 1 e 2 (v1 substituída, sessões iguais); ≤60 min por dia | Passou | 6 |
 | T23 | US06 | Unitário | Justificação das prioridades | Tarefa com peso 30% e prazo a 7 dias; 3 entregáveis; peso em falta; empate | Urgência 0,125 e pontuação 0,0375 no texto; rótulos Alta/Média/Baixa; peso neutro 50% assinalado | Passou | 4 |
 | T24 | US06 | Integração | Prioridade visível no plano e nas tarefas | Gerar o plano do enunciado de BD | 1.º lugar = entregável com prazo mais próximo, rótulo Alta; todas as tarefas com prioridade | Passou | 1 |
 | T25 | US01–US06 | Integração | Percurso principal de ponta a ponta | PDF → extração (LLM falso e extrator por regras) → revisão → horário → plano → justificação | 3 entregáveis; plano v1 só em janelas livres; 5 justificações; projeto «planeado» | Passou | 2 |
@@ -35,6 +35,7 @@ Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.x
 | T28 | US01–US06 | Manual (UI) | Percurso completo na interface Streamlit (Chrome) | Início → Novo projeto (upload) → Revisão (confirmar) → Horário → Plano → «Porquê esta ordem?» | Fluxo completo sem erros; plano coerente | Falhou na 1.ª execução (03-12): «Rever e submeter» ficou antes de «Desenvolver». Corrigido; passou na 2.ª execução (ver T19) | — |
 | T29 | US02 | Manual | Extração com LLM real e medição da exatidão | `LLM_PROVIDER=openai python scripts/evaluate_extraction.py` com a chave do fornecedor | Precisão e cobertura ≥ linha de base do extrator por regras | Não executado: fornecedor e chave por confirmar. Reprogramado para o início do Sprint 3 | — |
 | T30 | NF06 | Unitário | Sem chaves de API nem segredos no repositório | Verificar o .gitignore e o .env.example; procurar padrões de chaves (sk-…, ghp_…, api_key=…) em todos os ficheiros de texto do repositório | .env ignorado; .env.example só com replace_me; nenhum segredo encontrado | Passou | 3 |
+| T31 | US05 · O meu dia | Integração | Vista «O meu dia»: aulas e sessões de todos os projetos | Aula seg 9–13, livre 14–18, dois projetos planeados; pedir GET /api/agenda para segunda e para um dia sem sessões | Aula primeiro, sessões dos dois projetos por ordem de hora, estudo ≤ limite; num dia sem sessões indica a próxima | Passou | 2 |
 
 ## Rastreabilidade dos requisitos não funcionais
 
@@ -44,7 +45,7 @@ Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.x
 | NF02 | Não inventar datas, pesos ou entregáveis ausentes | T07, T10, T12 | 5 | Passou (5/5) |
 | NF03 | Validar a resposta do LLM contra um esquema JSON | T05, T09 | 9 | Passou (9/9) |
 | NF04 | Produzir o mesmo plano com os mesmos dados e regras | T20, T22 | 3 | Passou (3/3) |
-| NF05 | Impedir sobreposições com aulas e indisponibilidades | T15, T17, T25 | 5 | Passou (5/5) |
+| NF05 | Impedir sobreposições com aulas e indisponibilidades | T15, T17, T22, T25 | 7 | Passou (7/7) |
 | NF06 | Não guardar chaves de API ou segredos no repositório | T30, T08 | 4 | Passou (4/4) |
 | NF07 | Permitir eliminar os dados associados ao projeto | T26 (cascata pronta); funcionalidade US10 no Sprint 3 | 1 | Passou (1/1) |
 | NF08 | Funcionar num navegador atual em computador | T28 (manual, Chrome) | 0 | Verificação manual |
@@ -70,12 +71,15 @@ Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.x
 | `test_INT_US04_periodo_invalido_devolve_422` | Passou |
 | `test_INT_US04_regista_lista_e_remove_periodos` | Passou |
 | `test_INT_US04_sobreposicao_devolve_409` | Passou |
+| `test_INT_US05_dois_projetos_nunca_ficam_a_mesma_hora_nem_passam_o_limite` | Passou |
 | `test_INT_US05_limite_diario_fora_do_intervalo_devolve_422` | Passou |
 | `test_INT_US05_novo_plano_cria_versao_e_substitui_a_anterior` | Passou |
 | `test_INT_US05_plano_respeita_limite_diario_pedido` | Passou |
 | `test_INT_US05_sem_entregaveis_confirmados_devolve_409` | Passou |
 | `test_INT_US05_sem_periodos_livres_devolve_409` | Passou |
 | `test_INT_US06_prioridade_fica_registada_em_cada_tarefa` | Passou |
+| `test_INT_meu_dia_junta_aulas_e_sessoes_de_todos_os_projetos` | Passou |
+| `test_INT_meu_dia_sem_sessoes_indica_a_proxima` | Passou |
 | `test_INT_percurso_completo_com_extrator_por_regras_sem_chave_de_api` | Passou |
 | `test_INT_percurso_completo_pdf_extracao_revisao_horario_plano` | Passou |
 | `test_INT_repositorio_cria_utilizador_por_omissao_uma_unica_vez` | Passou |
@@ -155,6 +159,7 @@ Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.x
 | `test_US05_reparte_a_mesma_tarefa_por_dias_diferentes` | Passou |
 | `test_US05_respeita_a_ordem_das_tarefas_do_mesmo_entregavel` | Passou |
 | `test_US05_respeita_o_limite_diario` | Passou |
+| `test_US05_respeita_sessoes_ja_marcadas_noutros_projetos` | Passou |
 | `test_US05_round_up_e_divisao_em_sessoes_equilibradas` | Passou |
 | `test_US05_sem_not_before_o_primeiro_dia_comeca_no_inicio_da_janela` | Passou |
 | `test_US05_sessoes_ficam_sempre_dentro_dos_periodos_livres` | Passou |

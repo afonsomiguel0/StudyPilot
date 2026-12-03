@@ -48,6 +48,8 @@ As cardinalidades do Sprint 1 foram mantidas. A eliminação é em cascata do Pr
 | 03-12-2026 | O limite diário do horário só era guardado ao gerar o plano | Novo endpoint `PUT /api/availability/daily-limit`; guardado automaticamente ao alterar | `test_INT_US04_limite_diario_fica_guardado_no_perfil` |
 | 03-12-2026 | Upload falhado deixava um projeto sem enunciado e sem forma de o completar | O passo 1 permite carregar o PDF para um projeto que ficou sem enunciado | Ensaio manual da UI (T28) |
 
+| 03-12-2026 | Com dois projetos, cada plano ignorava o outro: sessões à mesma hora e dias acima do limite diário (12 sobreposições e 300 min num dia com limite de 180, no cenário de teste) | O planeador recebe as sessões dos outros projetos (`busy`) como tempo ocupado que conta para o limite | `test_US05_respeita_sessoes_ja_marcadas…`, `test_INT_US05_dois_projetos…` |
+
 ### Melhorias de usabilidade (03-12-2026)
 
 * Fluxo guiado em 4 passos (Enunciado → Rever → Horário → Plano) com o progresso do projeto na barra lateral
@@ -59,6 +61,9 @@ As cardinalidades do Sprint 1 foram mantidas. A eliminação é em cascata do Pr
 * Horário: vários dias de uma vez, limite diário guardado automaticamente, aviso quando não há tempo livre.
 * Plano: avisos quando faltam passos, entregáveis por confirmar e plano desatualizado; não aceita datas
   passadas; colunas legíveis.
+* **«📅 O meu dia»:** linha do tempo de cada dia com aulas, indisponibilidades e as sessões de estudo de todos os
+  projetos, «agora» e «a seguir», navegação entre dias e resumo de hoje na página inicial
+  (`GET /api/agenda?day=`).
 * Novo projeto: nome sugerido a partir do ficheiro e criação da UC no mesmo ecrã.
 * Arranque com um clique (`iniciar_studypilot.py`) e botão «Deploy» do Streamlit escondido
   (`.streamlit/config.toml`).

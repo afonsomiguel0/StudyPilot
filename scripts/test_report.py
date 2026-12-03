@@ -185,10 +185,11 @@ PLAN = [
         "T17",
         "US05",
         "Unitário",
-        ["test_US05_sessoes_ficam_sempre", "test_US05_sessoes_nunca"],
-        "Sessões só em tempo livre e sem sobreposição (NF05)",
-        "5 entregáveis × 200 min com o horário do wireframe 4",
-        "Todas as sessões dentro de janelas livres e sem sobreposições entre si",
+        ["test_US05_sessoes_ficam_sempre", "test_US05_sessoes_nunca", "test_US05_respeita_sessoes_ja"],
+        "Sessões só em tempo livre e sem sobreposição, também entre projetos (NF05)",
+        "5 entregáveis × 200 min com o horário do wireframe 4; sessão de outro projeto marcada das 14 às 16",
+        "Todas as sessões dentro de janelas livres e sem sobreposições; nada entre as 14 e as 16 e limite diário "
+        "partilhado",
     ),
     (
         "T18",
@@ -297,6 +298,20 @@ PLAN.append(
     )
 )
 
+PLAN.append(
+    (
+        "T31",
+        "US05 · O meu dia",
+        "Integração",
+        ["test_INT_meu_dia_"],
+        "Vista «O meu dia»: aulas e sessões de todos os projetos",
+        "Aula seg 9–13, livre 14–18, dois projetos planeados; pedir GET /api/agenda para segunda e para um dia "
+        "sem sessões",
+        "Aula primeiro, sessões dos dois projetos por ordem de hora, estudo ≤ limite; num dia sem sessões indica "
+        "a próxima",
+    )
+)
+
 # Rastreabilidade dos requisitos não funcionais do Sprint 1 → testes que os verificam.
 NF_TRACE = [
     (
@@ -346,8 +361,10 @@ NF_TRACE = [
             "test_US05_sessoes_ficam",
             "test_US05_sessoes_nunca",
             "test_INT_percurso_completo_pdf",
+            "test_US05_respeita_sessoes_ja",
+            "test_INT_US05_dois_projetos",
         ],
-        "T15, T17, T25",
+        "T15, T17, T22, T25",
     ),
     (
         "NF06",
