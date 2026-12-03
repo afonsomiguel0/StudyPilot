@@ -67,7 +67,12 @@ O `.env` está no `.gitignore`: **nunca** faça commit de chaves (NF06).
 
 ## Execução
 
-São dois processos, cada um no seu terminal (com o ambiente virtual ativo):
+**Forma mais rápida (Windows, macOS ou Linux):** abrir `iniciar_studypilot.py` no VS Code e carregar no botão
+▶ *Run Python File* (ou `python iniciar_studypilot.py`). O script cria o `.venv`, instala as dependências, cria o
+`.env`, arranca a API e a interface, carrega os dados de demonstração se a base de dados estiver vazia e abre o
+browser em `http://localhost:8501`.
+
+**Manualmente:** são dois processos, cada um no seu terminal (com o ambiente virtual ativo):
 
 ```bash
 # 1) API (FastAPI) — documentação interativa em http://127.0.0.1:8000/docs
