@@ -1,0 +1,44 @@
+sequenceDiagram
+    autonumber
+    actor E as Estudante
+    participant UI as Interface (Streamlit)
+    participant API as API (FastAPI)
+    participant ES as ExtractionService
+    box MistyRose Zona não determinística (interpretação)
+        participant LLM as LLMClient<br/>(LLM real ou regras)
+    end
+    box Honeydew Zona determinística e verificável
+        participant V as Validação<br/>esquema JSON + fundamentação
+        participant PS as PlanningService
+        participant PL as generate_plan()<br/>planeador puro
+    end
+    participant DB as SQLite (Repository)
+
+    E->>UI: Carrega o enunciado em PDF (US01)
+    UI->>API: POST /api/projects/{id}/documents
+    API->>DB: Guarda o PDF e o texto extraído (pypdf)
+    UI->>API: POST /api/documents/{id}/extract (US02)
+    API->>ES: extract(document_id)
+    ES->>LLM: extract(texto do enunciado)
+    LLM-->>ES: JSON — não confiável
+    ES->>V: ExtractionResult.model_validate_json() (NF03)
+    alt JSON fora do esquema
+        V-->>ES: ValidationError
+        ES->>DB: Extração guardada como «inválida»
+        ES-->>API: 502 + mensagem clara (NF01)
+    else JSON válido
+        V->>V: ground_extraction(): o prazo e o peso existem no texto? (NF02)
+        V-->>ES: Resultado + avisos (valores inventados passam a null)
+        ES->>DB: Entregáveis com confirmed = false
+    end
+    E->>UI: Revê, corrige e confirma (US03)
+    UI->>API: PATCH /api/deliverables/{id} {confirmed: true}
+    E->>UI: Gera o plano (US05)
+    UI->>API: POST /api/projects/{id}/plans
+    API->>PS: generate(projeto, limite diário)
+    PS->>DB: Lê só entregáveis confirmados + horário (US04)
+    PS->>PL: generate_plan(tarefas, períodos, data, config)
+    Note over PS,PL: Sem LLM, sem aleatoriedade, sem ler o relógio:<br/>mesmos dados → mesmo plano (NF04) · só janelas livres (NF05)
+    PL-->>PS: Sessões + justificação de cada prioridade (US06)
+    PS->>DB: Plano versão N (a anterior fica «substituída»)
+    API-->>UI: Plano + «Porquê esta ordem?»

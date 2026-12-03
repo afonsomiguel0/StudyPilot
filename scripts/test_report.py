@@ -279,6 +279,86 @@ PLAN = [
     ),
 ]
 
+PLAN.append(
+    (
+        "T30",
+        "NF06",
+        "Unitário",
+        ["test_NF06_"],
+        "Sem chaves de API nem segredos no repositório",
+        "Verificar o .gitignore e o .env.example; procurar padrões de chaves (sk-…, ghp_…, api_key=…) em todos os "
+        "ficheiros de texto do repositório",
+        ".env ignorado; .env.example só com replace_me; nenhum segredo encontrado",
+    )
+)
+
+# Rastreabilidade dos requisitos não funcionais do Sprint 1 → testes que os verificam.
+NF_TRACE = [
+    (
+        "NF01",
+        "Indicar progresso e concluir com resultado ou erro compreensível",
+        [
+            "test_US01_rejeita",
+            "test_INT_US01_",
+            "test_US02_cliente_llm_converte",
+            "test_US02_cliente_llm_trata",
+            "test_INT_US02_resposta",
+            "test_INT_US04_sobreposicao",
+            "test_INT_US05_sem_",
+        ],
+        "T02–T04, T08, T09, T16, T22 (mensagens) + T28 (indicador de progresso na UI)",
+    ),
+    (
+        "NF02",
+        "Não inventar datas, pesos ou entregáveis ausentes",
+        [
+            "test_US02_mantem_prazos",
+            "test_US02_anula_prazo",
+            "test_US02_avisa_quando",
+            "test_INT_US02_prazo_inventado",
+            "test_US03_nao_confirma_entregavel_sem_prazo",
+        ],
+        "T07, T10, T12",
+    ),
+    (
+        "NF03",
+        "Validar a resposta do LLM contra um esquema JSON",
+        ["test_US02_esquema_", "test_INT_US02_resposta_fora", "test_INT_US02_resposta_que_nao"],
+        "T05, T09",
+    ),
+    (
+        "NF04",
+        "Produzir o mesmo plano com os mesmos dados e regras",
+        ["test_US05_plano_e_deterministico", "test_US05_plano_nao_depende", "test_INT_US05_novo_plano"],
+        "T20, T22",
+    ),
+    (
+        "NF05",
+        "Impedir sobreposições com aulas e indisponibilidades",
+        [
+            "test_US04_rejeita_sobreposicao",
+            "test_US04_janelas",
+            "test_US05_sessoes_ficam",
+            "test_US05_sessoes_nunca",
+            "test_INT_percurso_completo_pdf",
+        ],
+        "T15, T17, T25",
+    ),
+    (
+        "NF06",
+        "Não guardar chaves de API ou segredos no repositório",
+        ["test_NF06_", "test_US02_cliente_llm_envia"],
+        "T30, T08",
+    ),
+    (
+        "NF07",
+        "Permitir eliminar os dados associados ao projeto",
+        ["test_INT_repositorio_elimina"],
+        "T26 (cascata pronta); funcionalidade US10 no Sprint 3",
+    ),
+    ("NF08", "Funcionar num navegador atual em computador", [], "T28 (manual, Chrome)"),
+]
+
 MANUAL = [
     (
         "T27",
@@ -341,6 +421,7 @@ def main() -> None:
         "|---|---|---|---|---|---|---|---|",
     ]
     unassigned = set(results)
+    rows = []
     for tid, us, kind, prefixes, desc, steps, expected in PLAN:
         group = [n for n in results if any(n.startswith(p) for p in prefixes)]
         unassigned -= set(group)
@@ -350,9 +431,26 @@ def main() -> None:
             status = "Passou"
         else:
             status = f"Falhou ({sum(not results[n] for n in group)} de {len(group)})"
-        lines.append(f"| {tid} | {us} | {kind} | {desc} | {steps} | {expected} | {status} | {len(group)} |")
+        rows.append((tid, f"| {tid} | {us} | {kind} | {desc} | {steps} | {expected} | {status} | {len(group)} |"))
     for tid, us, kind, desc, steps, expected, status in MANUAL:
-        lines.append(f"| {tid} | {us} | {kind} | {desc} | {steps} | {expected} | {status} | — |")
+        rows.append((tid, f"| {tid} | {us} | {kind} | {desc} | {steps} | {expected} | {status} | — |"))
+    lines += [line for _, line in sorted(rows)]
+    lines += [
+        "",
+        "## Rastreabilidade dos requisitos não funcionais",
+        "",
+        "| Requisito | Descrição (Sprint 1) | Testes do plano | Testes automáticos | Resultado |",
+        "|---|---|---|---|---|",
+    ]
+    for nf, desc, prefixes, plan_ids in NF_TRACE:
+        group = [n for n in results if any(n.startswith(p) for p in prefixes)]
+        if not group:
+            status = "Verificação manual"
+        elif all(results[n] for n in group):
+            status = f"Passou ({len(group)}/{len(group)})"
+        else:
+            status = f"Falhou ({sum(not results[n] for n in group)} de {len(group)})"
+        lines.append(f"| {nf} | {desc} | {plan_ids} | {len(group)} | {status} |")
     if unassigned:
         lines += ["", "Testes sem grupo no plano: " + ", ".join(sorted(unassigned))]
     lines += ["", "## Lista completa dos testes automáticos", "", "| Teste | Resultado |", "|---|---|"]

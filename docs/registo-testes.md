@@ -1,7 +1,7 @@
 # Plano e registo de testes funcionais — Sprint 2
 
-Gerado por `python scripts/test_report.py` em **03-12-2026 16:36** (resultados reais desta execução).
-Testes automáticos: **99 de 99 passaram**. Relatório JUnit: `reports/junit.xml`.
+Gerado por `python scripts/test_report.py` em **03-12-2026 16:51** (resultados reais desta execução).
+Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.xml`.
 
 | ID | US | Tipo | Descrição | Passos | Resultado esperado | Resultado obtido | N.º testes |
 |---|---|---|---|---|---|---|---|
@@ -34,6 +34,20 @@ Testes automáticos: **99 de 99 passaram**. Relatório JUnit: `reports/junit.xml
 | T27 | Qualidade | Estático | Ruff (lint + formatação) | `ruff check .` e `ruff format --check .` | 0 erros | Passou | — |
 | T28 | US01–US06 | Manual (UI) | Percurso completo na interface Streamlit (Chrome) | Início → Novo projeto (upload) → Revisão (confirmar) → Horário → Plano → «Porquê esta ordem?» | Fluxo completo sem erros; plano coerente | Falhou na 1.ª execução (03-12): «Rever e submeter» ficou antes de «Desenvolver». Corrigido; passou na 2.ª execução (ver T19) | — |
 | T29 | US02 | Manual | Extração com LLM real e medição da exatidão | `LLM_PROVIDER=openai python scripts/evaluate_extraction.py` com a chave do fornecedor | Precisão e cobertura ≥ linha de base do extrator por regras | Não executado: fornecedor e chave por confirmar. Reprogramado para o início do Sprint 3 | — |
+| T30 | NF06 | Unitário | Sem chaves de API nem segredos no repositório | Verificar o .gitignore e o .env.example; procurar padrões de chaves (sk-…, ghp_…, api_key=…) em todos os ficheiros de texto do repositório | .env ignorado; .env.example só com replace_me; nenhum segredo encontrado | Passou | 3 |
+
+## Rastreabilidade dos requisitos não funcionais
+
+| Requisito | Descrição (Sprint 1) | Testes do plano | Testes automáticos | Resultado |
+|---|---|---|---|---|
+| NF01 | Indicar progresso e concluir com resultado ou erro compreensível | T02–T04, T08, T09, T16, T22 (mensagens) + T28 (indicador de progresso na UI) | 21 | Passou (21/21) |
+| NF02 | Não inventar datas, pesos ou entregáveis ausentes | T07, T10, T12 | 5 | Passou (5/5) |
+| NF03 | Validar a resposta do LLM contra um esquema JSON | T05, T09 | 9 | Passou (9/9) |
+| NF04 | Produzir o mesmo plano com os mesmos dados e regras | T20, T22 | 3 | Passou (3/3) |
+| NF05 | Impedir sobreposições com aulas e indisponibilidades | T15, T17, T25 | 5 | Passou (5/5) |
+| NF06 | Não guardar chaves de API ou segredos no repositório | T30, T08 | 4 | Passou (4/4) |
+| NF07 | Permitir eliminar os dados associados ao projeto | T26 (cascata pronta); funcionalidade US10 no Sprint 3 | 1 | Passou (1/1) |
+| NF08 | Funcionar num navegador atual em computador | T28 (manual, Chrome) | 0 | Verificação manual |
 
 ## Lista completa dos testes automáticos
 
@@ -63,6 +77,9 @@ Testes automáticos: **99 de 99 passaram**. Relatório JUnit: `reports/junit.xml
 | `test_INT_repositorio_cria_utilizador_por_omissao_uma_unica_vez` | Passou |
 | `test_INT_repositorio_elimina_em_cascata_do_projeto_ate_as_tarefas` | Passou |
 | `test_INT_repositorio_numera_versoes_do_plano_por_projeto` | Passou |
+| `test_NF06_env_example_nao_tem_chave_real` | Passou |
+| `test_NF06_ficheiro_env_esta_no_gitignore` | Passou |
+| `test_NF06_nenhum_ficheiro_do_repositorio_contem_segredos` | Passou |
 | `test_US01_extrai_texto_de_pdf_valido_com_acentos` | Passou |
 | `test_US01_rejeita_ficheiro_acima_do_limite_de_tamanho` | Passou |
 | `test_US01_rejeita_ficheiro_que_nao_e_pdf_apesar_da_extensao` | Passou |

@@ -1,0 +1,91 @@
+classDiagram
+    direction LR
+    namespace Interpretacao_LLM_nao_deterministica {
+        class LLMClient {
+            <<interface>>
+            +name: str
+            +extract(texto) str
+        }
+        class OpenAICompatibleClient {
+            -api_key
+            -model
+            +build_payload(texto) dict
+            +extract(texto) str
+        }
+        class RuleBasedExtractor {
+            +extract(texto) str
+        }
+    }
+    namespace Fronteira_de_verificacao {
+        class ExtractionResult {
+            <<esquema JSON · NF03>>
+            +course_name: str?
+            +deliverables: list
+        }
+        class ExtractedDeliverable {
+            +title: str
+            +deadline: date?
+            +weight_percent: float?
+            +evidence: str?
+        }
+        class ExtractedTask {
+            +title: str
+            +estimated_minutes: 15..1200
+        }
+        class grounding {
+            <<módulo · NF02>>
+            +ground_extraction(resultado, texto) GroundingReport
+        }
+    }
+    namespace Planeamento_deterministico {
+        class planner {
+            <<módulo · função pura · NF04>>
+            +generate_plan(tarefas, periodos, inicio, config) PlanResult
+        }
+        class PlanTask {
+            +deadline: date?
+            +weight_percent: float?
+            +estimated_minutes: int
+            +position: int
+        }
+        class Period {
+            <<US04 · NF05>>
+            +kind: aula|livre|indisponivel
+            +weekday | specific_date
+        }
+        class PlannerConfig {
+            +daily_limit_minutes = 180
+            +buffer_factor = 1.25
+            +max_session_minutes = 90
+        }
+        class PlanResult {
+            +sessions: list
+            +explanations: list
+            +warnings: list
+        }
+        class TaskExplanation {
+            <<US06>>
+            +score = peso × urgência
+            +priority_label
+            +text
+        }
+    }
+    namespace Aplicacao {
+        class ExtractionService
+        class ReviewService
+        class PlanningService
+    }
+    LLMClient <|.. OpenAICompatibleClient
+    LLMClient <|.. RuleBasedExtractor
+    ExtractionService --> LLMClient : pede JSON
+    ExtractionService --> ExtractionResult : valida
+    ExtractionService --> grounding : verifica
+    ExtractionResult *-- ExtractedDeliverable
+    ExtractedDeliverable *-- ExtractedTask
+    ReviewService ..> ExtractedDeliverable : estudante confirma
+    PlanningService --> planner : só dados confirmados
+    planner ..> PlanTask
+    planner ..> Period
+    planner ..> PlannerConfig
+    planner --> PlanResult
+    PlanResult *-- TaskExplanation
