@@ -107,5 +107,8 @@ class ApiClient:
         payload = {"daily_limit_minutes": daily_limit, "start_date": start_date}
         return self._request("POST", f"/api/projects/{project_id}/plans", json=payload)
 
+    def agenda(self, day: str | None = None):
+        return self._request("GET", "/api/agenda", params={"day": day} if day else None)
+
     def active_plan(self, project_id: int):
         return self._request("GET", f"/api/projects/{project_id}/plans/active")

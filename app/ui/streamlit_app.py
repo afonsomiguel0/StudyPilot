@@ -23,16 +23,32 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # permite `streamlit run` a partir da raiz
 
-from app.config import get_settings, today
+from app.config import get_settings, now_time, today
 from app.ui.api_client import ApiClient, ApiError
 from app.ui.task_changes import diff_tasks
 
 HOME = "🏠 Início"
+DAY = "📅 O meu dia"
 STEP1 = "1 · Enunciado"
 STEP2 = "2 · Rever"
 STEP3 = "3 · Horário"
 STEP4 = "4 · Plano"
-PAGES = [HOME, STEP1, STEP2, STEP3, STEP4]
+PAGES = [HOME, DAY, STEP1, STEP2, STEP3, STEP4]
+WEEKDAYS_LONG = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
+MONTHS = [
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+]
 
 WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 KIND_LABEL = {"livre": "Livre", "aula": "Aula", "indisponivel": "Indisp."}
@@ -178,6 +194,8 @@ def page_home(projects: list[dict], progress: dict) -> None:
             go(STEP1)
         return
 
+    _today_card()
+
     upcoming = sorted((p for p in projects if p["next_deadline"]), key=lambda p: p["next_deadline"])
     c1, c2, c3 = st.columns(3)
     c1.metric("Projetos", len(projects))
@@ -198,6 +216,134 @@ def page_home(projects: list[dict], progress: dict) -> None:
     if st.button("➕ Novo projeto"):
         st.session_state.new_project_mode = True
         go(STEP1)
+
+
+def long_date(value: date) -> str:
+    return f"{WEEKDAYS_LONG[value.weekday()]}, {value.day} de {MONTHS[value.month - 1]}"
+
+
+def _today_card() -> None:
+    """Resumo de hoje na página inicial."""
+    agenda = call(api().agenda)
+    if not agenda:
+        return
+    study = [i for i in agenda["items"] if i["kind"] == "estudo"]
+    with st.container(border=True):
+        left, right = st.columns([4, 1], vertical_alignment="center")
+        if study:
+            now = now_time().strftime("%H:%M")
+            upcoming = [i for i in study if i["end"][:5] > now]
+            nxt = upcoming[0] if upcoming else None
+            text = f"**Hoje:** {len(study)} sessão(ões) de estudo · {fmt_minutes(agenda['study_minutes'])}"
+            if nxt:
+                text += f"  \nA seguir: **{nxt['start'][:5]}** {nxt['title']} ({nxt['project_title']})"
+            else:
+                text += "  \nJá terminou o estudo planeado para hoje. 🎉"
+            left.markdown(text)
+        elif agenda["next_session"]:
+            n = agenda["next_session"]
+            left.markdown(
+                f"**Hoje** não tem estudo planeado.  \nPróxima sessão: "
+                f"**{weekday_label(n['day'])} às {n['start'][:5]}** — {n['title']}"
+            )
+        else:
+            left.markdown("**Hoje** não tem estudo planeado. Gere um plano para ver aqui o seu dia.")
+        if right.button("Ver o meu dia", type="primary", width="stretch"):
+            st.session_state.agenda_day = today()
+            go(DAY)
+
+
+# ---------------------------------------------------------------------------- O meu dia
+KIND_STYLE = {
+    "estudo": ("📚", "#1B6E5A"),
+    "aula": ("🏫", "#2563eb"),
+    "indisponivel": ("⛔", "#b91c1c"),
+}
+
+
+def _shift_day(delta: int) -> None:
+    st.session_state.agenda_day = st.session_state.agenda_day + timedelta(days=delta)
+
+
+def _go_to_day(value: str) -> None:
+    st.session_state.agenda_day = date.fromisoformat(value)
+
+
+def _set_today() -> None:
+    st.session_state.agenda_day = today()
+
+
+def page_day() -> None:
+    st.session_state.setdefault("agenda_day", today())
+    c1, c2, c3, c4 = st.columns([1, 2, 1, 1], vertical_alignment="bottom")
+    c1.button("◀ Dia anterior", on_click=_shift_day, args=(-1,), width="stretch")
+    c2.date_input("Dia", key="agenda_day", format="DD/MM/YYYY", label_visibility="collapsed")
+    c3.button("Dia seguinte ▶", on_click=_shift_day, args=(1,), width="stretch")
+    c4.button("Hoje", on_click=_set_today, width="stretch", disabled=st.session_state.agenda_day == today())
+
+    day: date = st.session_state.agenda_day
+    is_today = day == today()
+    st.title(("Hoje · " if is_today else "") + long_date(day))
+
+    agenda = call(api().agenda, day.isoformat())
+    if agenda is None:
+        return
+    for title in agenda["outdated_projects"]:
+        st.warning(f"O plano de «{title}» está desatualizado: gere-o de novo no passo 4 para este dia ficar certo.")
+
+    study = [i for i in agenda["items"] if i["kind"] == "estudo"]
+    limit = agenda["daily_limit_minutes"]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Estudo planeado", fmt_minutes(agenda["study_minutes"]))
+    m2.metric("Sessões", len(study))
+    m3.metric("Limite diário", fmt_minutes(limit))
+    if study:
+        st.progress(min(agenda["study_minutes"] / limit, 1.0), text=f"{agenda['study_minutes']} de {limit} min")
+
+    if not agenda["items"]:
+        st.info("Nada marcado neste dia: sem aulas e sem estudo planeado.")
+    now = now_time().strftime("%H:%M") if is_today else None
+    flagged_next = False
+    for item in agenda["items"]:
+        icon, colour = KIND_STYLE[item["kind"]]
+        start, end = item["start"][:5], item["end"][:5]
+        badge = ""
+        if now and item["kind"] == "estudo":
+            if start <= now < end:
+                badge = " · ⏰ **agora**"
+            elif now < start and not flagged_next:
+                badge = " · ➡️ **a seguir**"
+                flagged_next = True
+            elif end <= now:
+                badge = " · ✔️ já passou"
+        with st.container(border=True):
+            left, right = st.columns([1, 5], vertical_alignment="center")
+            left.markdown(
+                f"<div style='font-size:1.1rem;font-weight:600;color:{colour}'>{start}–{end}</div>"
+                f"<div style='color:gray;font-size:.85rem'>{fmt_minutes(item['minutes'])}</div>",
+                unsafe_allow_html=True,
+            )
+            if item["kind"] == "estudo":
+                priority = PRIORITY_ICON.get(item["priority"], "")
+                deadline = f" · entrega {fmt_date(item['deadline'])}" if item["deadline"] else ""
+                right.markdown(
+                    f"{icon} **{item['title']}**{badge}  \n"
+                    f"{item['project_title']} · {item['course_name']}{deadline} · {priority}"
+                )
+            else:
+                right.markdown(f"{icon} **{item['title']}**")
+
+    if not study:
+        nxt = agenda["next_session"]
+        if nxt and nxt["day"] != day.isoformat():
+            st.info(
+                f"Sem estudo planeado neste dia. Próxima sessão: **{long_date(date.fromisoformat(nxt['day']))} "
+                f"às {nxt['start'][:5]}** — {nxt['title']} ({nxt['project_title']})."
+            )
+            st.button("Ir para esse dia", on_click=_go_to_day, args=(nxt["day"],))
+        elif not nxt:
+            st.info("Ainda não há planos gerados. Siga os passos 1 a 4 para criar o primeiro.")
+    st.caption("Marcar sessões como feitas e replanear atrasos chega no Sprint 3 (US07 e US08).")
 
 
 # ---------------------------------------------------------------------------- 1 · Enunciado
@@ -860,6 +1006,8 @@ def main() -> None:
     page = st.session_state.page
     if page == HOME:
         page_home(projects, progress)
+    elif page == DAY:
+        page_day()
     elif page == STEP1:
         page_upload(project)
     elif page == STEP2:
