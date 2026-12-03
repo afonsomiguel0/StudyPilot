@@ -31,7 +31,7 @@ PDF ──► pypdf ──► extrator (LLM ou regras) ──► validação JSO
 | US06 | Justificação das prioridades | ✅ Concluída |
 | US07–US10 | Progresso, replaneamento, exportação .ics, eliminação de dados | Sprint 3 (planeado desde o Sprint 1) |
 
-Testes: **102 testes automáticos** (unitários + integração), todos a passar, com rastreabilidade para cada
+Testes: **112 testes automáticos** (unitários + integração), todos a passar, com rastreabilidade para cada
 User Story e cada requisito não funcional — ver [`docs/registo-testes.md`](docs/registo-testes.md).
 A arquitetura e a fronteira entre o LLM e o planeador estão em [`docs/arquitetura.md`](docs/arquitetura.md)
 (diagramas de sequência, de classes e modelo de dados).
@@ -96,7 +96,7 @@ entregáveis, regista um horário igual ao wireframe 4 do Sprint 1 e gera o plan
 ## Testes
 
 ```bash
-pytest                                   # 102 testes, ~2 s, sem rede nem chaves
+pytest                                   # 112 testes, ~2 s, sem rede nem chaves
 pytest -v tests/unit/test_us05_planner.py
 ruff check . && ruff format --check .    # qualidade de código (igual ao CI)
 python scripts/evaluate_extraction.py    # exatidão da extração vs. anotações manuais

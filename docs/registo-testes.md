@@ -1,7 +1,7 @@
 # Plano e registo de testes funcionais — Sprint 2
 
-Gerado por `python scripts/test_report.py` em **03-12-2026 16:51** (resultados reais desta execução).
-Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.xml`.
+Gerado por `python scripts/test_report.py` em **03-12-2026 17:20** (resultados reais desta execução).
+Testes automáticos: **112 de 112 passaram**. Relatório JUnit: `reports/junit.xml`.
 
 | ID | US | Tipo | Descrição | Passos | Resultado esperado | Resultado obtido | N.º testes |
 |---|---|---|---|---|---|---|---|
@@ -14,18 +14,18 @@ Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.x
 | T07 | US02 | Unitário | Não inventar prazos nem pesos (NF02) | Extração com prazo 2027-01-15 e peso 20% que não constam do enunciado | Prazo e peso passam a null com 2 avisos; valores presentes no texto mantêm-se sem avisos | Passou | 3 |
 | T08 | US02 | Unitário | Cliente LLM (sem rede, com MockTransport) | Simular respostas 200, 401, 429, 500, tempo esgotado e corpo inesperado | Pedido com json_schema e temperatura 0, chave só no cabeçalho (NF06); erro claro em cada falha | Passou | 6 |
 | T09 | US02 | Integração | Rejeitar resposta inválida do LLM pela API | LLM falso devolve JSON fora do esquema e texto livre | 502 «não respeita o esquema»; documento em erro_extracao; extração guardada como inválida | Passou | 2 |
-| T10 | US02 | Integração | Fundamentação e reextração pela API | LLM inventa o prazo 2026-11-27; reextrair com resposta diferente | Prazo null com aviso; a nova extração substitui a anterior | Passou | 2 |
+| T10 | US02 | Integração | Fundamentação e reextração pela API | LLM inventa o prazo 2026-11-27; reextrair com resposta diferente | Prazo null com aviso; a nova extração substitui a anterior | Passou | 3 |
 | T11 | US02 | Unitário | Extrator offline e exatidão face à anotação manual | Correr o extrator por regras nos 3 enunciados anotados (tests/fixtures/enunciados/gold.json) | Precisão 100%, cobertura ≥ 80%, prazo correto 100% | Passou | 3 |
-| T12 | US03 | Unitário | Rever, corrigir e confirmar a extração | Editar título/prazo/peso; confirmar sem prazo; sem tarefas; peso 150; duração 10 min; remover última tarefa | Alterações guardadas; confirmações inválidas recusadas com mensagem; valores fora do intervalo recusados | Passou | 9 |
-| T13 | US03 | Integração | Revisão pela API | POST/PATCH/DELETE de tarefas e entregáveis; PATCH com campo desconhecido | 201/200/204; confirmar sem prazo → 422 «Indique o prazo»; campo desconhecido → 422 | Passou | 2 |
+| T12 | US03 | Unitário | Rever, corrigir e confirmar a extração | Editar título/prazo/peso; confirmar sem prazo; sem tarefas; peso 150; duração 10 min; remover última tarefa; editor de tarefas com linha sem minutos | Alterações guardadas; confirmações inválidas recusadas com mensagem; valores fora do intervalo recusados | Passou | 13 |
+| T13 | US03 | Integração | Revisão pela API e plano desatualizado | POST/PATCH/DELETE de tarefas e entregáveis; PATCH com campo desconhecido; alterar uma tarefa depois de gerar o plano | 201/200/204; confirmar sem prazo → 422 «Indique o prazo»; campo desconhecido → 422; plano passa a «desatualizado» e volta a «ativo» ao gerar de novo | Passou | 3 |
 | T14 | US04 | Unitário | Validar períodos de disponibilidade | Fim antes do início; duração zero; tipo desconhecido; sem dia; dia e data; dia 7 | Erro com mensagem específica em cada caso | Passou | 7 |
 | T15 | US04 | Unitário | Sobreposições e janelas livres (NF05) | Aula seg 9–11 + livre seg 10:30–12; períodos encostados; exceção pontual; livre 9–20 − aula 11–13 − indisp. 15–16 | Sobreposição recusada; encostados e exceção aceites; janelas 9–11, 13–15, 16–20 | Passou | 4 |
-| T16 | US04 | Integração | Horário pela API | Criar, listar e apagar; criar sobreposto; hora de fim antes do início | 201/204; 409 «sobrepõe-se»; 422 | Passou | 3 |
+| T16 | US04 | Integração | Horário e limite diário pela API | Criar, listar e apagar; criar sobreposto; hora de fim antes do início; mudar o horário depois do plano; guardar limite diário | 201/204; 409 «sobrepõe-se»; 422; plano «desatualizado»; limite guardado (422 se < 30) | Passou | 5 |
 | T17 | US05 | Unitário | Sessões só em tempo livre e sem sobreposição (NF05) | 5 entregáveis × 200 min com o horário do wireframe 4 | Todas as sessões dentro de janelas livres e sem sobreposições entre si | Passou | 2 |
 | T18 | US05 | Unitário | Regras do planeador: margem, limite diário, sessões e prazo | Limite 120 min/dia; tarefa de 600 min; tarefa de 120 min; 240 min a 10 dias; prazo a 4 dias; sem prazo | ≤120 min/dia; sessões ≤90 min; 150 min (=120×1,25); 4 sessões em 4 dias; nada no dia do prazo; horizonte 28 dias | Passou | 8 |
 | T19 | US05 | Unitário | Ordem do plano: prioridade e ordem das tarefas | Entregável urgente (20%, 3 dias) vs. pesado e tardio (50%, 20 dias); Analisar → Desenvolver → Rever | O urgente é agendado primeiro; tarefas do mesmo entregável pela ordem do enunciado | Passou | 2 |
 | T20 | US05 | Unitário | Determinismo do plano (NF04) | Gerar duas vezes com os mesmos dados; gerar com os dados baralhados | Planos idênticos | Passou | 2 |
-| T21 | US05 | Unitário | Capacidade insuficiente e prazo passado | Tarefa de 900 min com 2 dias até ao prazo; prazo ontem | Minutos em falta reportados com aviso; tarefa com prazo passado não agendada e assinalada | Passou | 2 |
+| T21 | US05 | Unitário | Capacidade insuficiente, prazo passado e horas já passadas | Tarefa de 900 min com 2 dias até ao prazo; prazo ontem; plano gerado hoje às 16:50 | Minutos em falta reportados com aviso; tarefa com prazo passado não agendada; nenhuma sessão antes das 17:00 do próprio dia | Passou | 4 |
 | T22 | US05 | Integração | Gerar o plano pela API | Gerar sem confirmações; sem período livre; limite 5 min; gerar 2 vezes; limite 60 min | 409; 409; 422; versões 1 e 2 (v1 substituída, sessões iguais); ≤60 min por dia | Passou | 5 |
 | T23 | US06 | Unitário | Justificação das prioridades | Tarefa com peso 30% e prazo a 7 dias; 3 entregáveis; peso em falta; empate | Urgência 0,125 e pontuação 0,0375 no texto; rótulos Alta/Média/Baixa; peso neutro 50% assinalado | Passou | 4 |
 | T24 | US06 | Integração | Prioridade visível no plano e nas tarefas | Gerar o plano do enunciado de BD | 1.º lugar = entregável com prazo mais próximo, rótulo Alta; todas as tarefas com prioridade | Passou | 1 |
@@ -58,11 +58,15 @@ Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.x
 | `test_INT_US01_rejeita_upload_para_projeto_inexistente` | Passou |
 | `test_INT_US01_rejeita_upload_que_nao_e_pdf` | Passou |
 | `test_INT_US02_prazo_inventado_e_removido_e_assinalado` | Passou |
+| `test_INT_US02_reextrair_marca_o_plano_como_desatualizado` | Passou |
 | `test_INT_US02_reextrair_substitui_a_extracao_anterior` | Passou |
 | `test_INT_US02_resposta_fora_do_esquema_e_rejeitada_e_guardada_como_invalida` | Passou |
 | `test_INT_US02_resposta_que_nao_e_json_e_rejeitada` | Passou |
+| `test_INT_US03_alterar_a_revisao_marca_o_plano_como_desatualizado` | Passou |
 | `test_INT_US03_rejeita_campos_desconhecidos_no_pedido` | Passou |
 | `test_INT_US03_revisao_completa_por_api` | Passou |
+| `test_INT_US04_limite_diario_fica_guardado_no_perfil` | Passou |
+| `test_INT_US04_mudar_o_horario_marca_o_plano_como_desatualizado` | Passou |
 | `test_INT_US04_periodo_invalido_devolve_422` | Passou |
 | `test_INT_US04_regista_lista_e_remove_periodos` | Passou |
 | `test_INT_US04_sobreposicao_devolve_409` | Passou |
@@ -124,6 +128,10 @@ Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.x
 | `test_US03_nao_confirma_entregavel_sem_prazo` | Passou |
 | `test_US03_nao_confirma_entregavel_sem_tarefas` | Passou |
 | `test_US03_rejeita_peso_fora_do_intervalo` | Passou |
+| `test_US03_ui_deteta_edicao_e_remocao` | Passou |
+| `test_US03_ui_linha_nova_sem_minutos_usa_60_em_vez_de_rebentar` | Passou |
+| `test_US03_ui_linha_nova_vazia_e_ignorada` | Passou |
+| `test_US03_ui_tarefa_existente_sem_titulo_nao_e_apagada_por_engano` | Passou |
 | `test_US04_aceita_excecao_pontual_sobre_periodo_semanal` | Passou |
 | `test_US04_aceita_periodo_valido` | Passou |
 | `test_US04_aceita_periodos_encostados_e_noutros_dias` | Passou |
@@ -139,6 +147,7 @@ Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.x
 | `test_US05_aplica_margem_de_25_por_cento_a_estimativa` | Passou |
 | `test_US05_avisa_quando_nao_ha_tempo_suficiente_antes_do_prazo` | Passou |
 | `test_US05_entregavel_sem_prazo_usa_horizonte_de_28_dias` | Passou |
+| `test_US05_nao_agenda_sessoes_no_passado_no_primeiro_dia` | Passou |
 | `test_US05_nao_agenda_tarefas_com_prazo_ja_passado` | Passou |
 | `test_US05_plano_e_deterministico_para_os_mesmos_dados` | Passou |
 | `test_US05_plano_nao_depende_da_ordem_dos_dados_de_entrada` | Passou |
@@ -147,6 +156,7 @@ Testes automáticos: **102 de 102 passaram**. Relatório JUnit: `reports/junit.x
 | `test_US05_respeita_a_ordem_das_tarefas_do_mesmo_entregavel` | Passou |
 | `test_US05_respeita_o_limite_diario` | Passou |
 | `test_US05_round_up_e_divisao_em_sessoes_equilibradas` | Passou |
+| `test_US05_sem_not_before_o_primeiro_dia_comeca_no_inicio_da_janela` | Passou |
 | `test_US05_sessoes_ficam_sempre_dentro_dos_periodos_livres` | Passou |
 | `test_US05_sessoes_nunca_se_sobrepoem_entre_si` | Passou |
 | `test_US05_sessoes_tem_no_maximo_90_minutos` | Passou |

@@ -13,6 +13,7 @@ from datetime import date, time
 from app.domain.errors import ConflictError, InvalidInputError
 
 KINDS = ("aula", "livre", "indisponivel")
+KIND_NAMES = {"aula": "aula", "livre": "livre", "indisponivel": "indisponível"}
 WEEKDAYS_PT = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 
 
@@ -36,7 +37,7 @@ class Period:
             if self.specific_date is not None
             else WEEKDAYS_PT[self.weekday or 0]
         )
-        return f"{when} {self.start:%H:%M}–{self.end:%H:%M} ({self.kind})"
+        return f"{when} {self.start:%H:%M}–{self.end:%H:%M} ({KIND_NAMES.get(self.kind, self.kind)})"
 
 
 def to_minutes(value: time) -> int:

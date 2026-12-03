@@ -283,3 +283,43 @@ def test_INT_US06_prioridade_fica_registada_em_cada_tarefa(client, sample_pdf):
     assert {s["priority"] for s in plan["sessions"]} <= {"Alta", "Média", "Baixa"}
     deliverables = client.get(f"/api/projects/{project_id}/deliverables").json()
     assert all(t["priority"] for d in deliverables for t in d["tasks"])
+
+
+# Plano desatualizado (regressões de 03-12) -----------------------------------------------------
+def _planned_project(client, sample_pdf):
+    project_id = create_project(client)
+    extraction = extract(client, upload(client, project_id, sample_pdf).json()["id"]).json()
+    confirm_all(client, extraction)
+    add_week_of_free_time(client)
+    plan = client.post(f"/api/projects/{project_id}/plans", json={"start_date": START}).json()
+    return project_id, extraction, plan
+
+
+def test_INT_US03_alterar_a_revisao_marca_o_plano_como_desatualizado(client, sample_pdf):
+    project_id, extraction, plan = _planned_project(client, sample_pdf)
+    assert plan["status"] == "ativo"
+    task_id = extraction["deliverables"][1]["tasks"][0]["id"]
+    client.patch(f"/api/tasks/{task_id}", json={"estimated_minutes": 30})
+    assert client.get(f"/api/projects/{project_id}/plans/active").json()["status"] == "desatualizado"
+    regenerated = client.post(f"/api/projects/{project_id}/plans", json={"start_date": START}).json()
+    assert regenerated["status"] == "ativo"
+    assert client.get(f"/api/plans/{plan['id']}").json()["status"] == "substituido"
+
+
+def test_INT_US02_reextrair_marca_o_plano_como_desatualizado(client, sample_pdf):
+    project_id, extraction, _plan = _planned_project(client, sample_pdf)
+    extract(client, extraction["document_id"])
+    assert client.get(f"/api/projects/{project_id}/plans/active").json()["status"] == "desatualizado"
+
+
+def test_INT_US04_mudar_o_horario_marca_o_plano_como_desatualizado(client, sample_pdf):
+    project_id, _extraction, _plan = _planned_project(client, sample_pdf)
+    client.post("/api/availability", json={"kind": "indisponivel", "weekday": 6, "start": "18:00", "end": "19:00"})
+    assert client.get(f"/api/projects/{project_id}/plans/active").json()["status"] == "desatualizado"
+
+
+def test_INT_US04_limite_diario_fica_guardado_no_perfil(client):
+    response = client.put("/api/availability/daily-limit", json={"daily_limit_minutes": 120})
+    assert response.status_code == 200
+    assert client.get("/api/availability").json()["daily_limit_minutes"] == 120
+    assert client.put("/api/availability/daily-limit", json={"daily_limit_minutes": 5}).status_code == 422

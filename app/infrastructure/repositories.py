@@ -111,13 +111,25 @@ class Repository:
         return list(self.session.scalars(stmt))
 
     def active_plan(self, project_id: int) -> Plan | None:
+        """Plano em vigor: a versão mais recente que não foi substituída (pode estar desatualizada)."""
         stmt = (
             select(Plan)
-            .where(Plan.project_id == project_id, Plan.status == "ativo")
+            .where(Plan.project_id == project_id, Plan.status.in_(("ativo", "desatualizado")))
             .order_by(Plan.version.desc())
             .limit(1)
         )
         return self.session.scalar(stmt)
+
+    def mark_plans_outdated(self, project_id: int | None = None) -> None:
+        """Marca como «desatualizado» o plano ativo de um projeto (ou de todos, se None).
+
+        Chamado sempre que mudam os dados de que o plano depende: extração, revisão ou horário.
+        """
+        stmt = select(Plan).where(Plan.status == "ativo")
+        if project_id is not None:
+            stmt = stmt.where(Plan.project_id == project_id)
+        for plan in self.session.scalars(stmt):
+            plan.status = "desatualizado"
 
 
 class FileStorage:

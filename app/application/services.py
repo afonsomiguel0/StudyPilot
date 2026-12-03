@@ -20,7 +20,7 @@ from datetime import date, time
 
 from pydantic import ValidationError
 
-from app.config import Settings, today
+from app.config import Settings, now_time, today
 from app.domain.availability import Period, check_no_overlap
 from app.domain.errors import ConflictError, ExternalServiceError, InvalidInputError
 from app.domain.extraction_schema import MAX_TASK_MINUTES, MIN_TASK_MINUTES, ExtractionResult
@@ -190,6 +190,7 @@ class ExtractionService:
                 )
         document.status = "extraido"
         document.project.status = "em_revisao"
+        self.repo.mark_plans_outdated(document.project_id)
         self.repo.commit()
         self.repo.session.refresh(extraction)
         return extraction
@@ -227,10 +228,17 @@ class DeliverableChanges:
 
 
 class ReviewService:
-    """US03 — Rever e corrigir a extração antes de gerar o plano (humano no controlo)."""
+    """US03 — Rever e corrigir a extração antes de gerar o plano (humano no controlo).
+
+    Qualquer alteração torna desatualizado o plano já gerado para o projeto.
+    """
 
     def __init__(self, repo: Repository):
         self.repo = repo
+
+    def _changed(self, deliverable: Deliverable) -> None:
+        self.repo.mark_plans_outdated(deliverable.extraction.document.project_id)
+        self.repo.commit()
 
     def update_deliverable(self, deliverable_id: int, changes: DeliverableChanges) -> Deliverable:
         deliverable = self.repo.get(Deliverable, deliverable_id)
@@ -250,7 +258,7 @@ class ReviewService:
             deliverable.confirmed = changes.confirmed
         elif deliverable.confirmed:
             self._check_can_confirm(deliverable)
-        self.repo.commit()
+        self._changed(deliverable)
         return deliverable
 
     @staticmethod
@@ -275,11 +283,14 @@ class ReviewService:
                 position=len(extraction.deliverables),
             )
         )
-        self.repo.commit()
+        self._changed(deliverable)
         return deliverable
 
     def delete_deliverable(self, deliverable_id: int) -> None:
-        self.repo.delete(self.repo.get(Deliverable, deliverable_id))
+        deliverable = self.repo.get(Deliverable, deliverable_id)
+        project_id = deliverable.extraction.document.project_id
+        self.repo.delete(deliverable)
+        self.repo.mark_plans_outdated(project_id)
         self.repo.commit()
 
     def add_task(self, deliverable_id: int, title: str, estimated_minutes: int) -> Task:
@@ -292,7 +303,7 @@ class ReviewService:
                 position=len(deliverable.tasks),
             )
         )
-        self.repo.commit()
+        self._changed(deliverable)
         return task
 
     def update_task(self, task_id: int, title: str | None, estimated_minutes: int | None) -> Task:
@@ -301,7 +312,7 @@ class ReviewService:
             task.title = _require_text(title, "título")
         if estimated_minutes is not None:
             task.estimated_minutes = _validate_minutes(estimated_minutes)
-        self.repo.commit()
+        self._changed(task.deliverable)
         return task
 
     def delete_task(self, task_id: int) -> None:
@@ -313,7 +324,7 @@ class ReviewService:
                 "Anule a confirmação antes de remover a última tarefa."
             )
         self.repo.delete(task)
-        self.repo.commit()
+        self._changed(deliverable)
 
 
 # ---------------------------------------------------------------------------
@@ -352,12 +363,27 @@ class AvailabilityService:
         entity = self.repo.add(
             Availability(user_id=user.id, kind=kind, start=start, end=end, weekday=weekday, specific_date=specific_date)
         )
+        self.repo.mark_plans_outdated()
         self.repo.commit()
         return entity
 
     def delete(self, availability_id: int) -> None:
         self.repo.delete(self.repo.get(Availability, availability_id))
+        self.repo.mark_plans_outdated()
         self.repo.commit()
+
+    def set_daily_limit(self, minutes: int) -> int:
+        """Guarda o limite diário no perfil (antes só era guardado ao gerar o plano)."""
+        if not MIN_DAILY_LIMIT <= minutes <= MAX_DAILY_LIMIT:
+            raise InvalidInputError(
+                f"O limite diário tem de estar entre {MIN_DAILY_LIMIT} e {MAX_DAILY_LIMIT} minutos."
+            )
+        user = self.repo.default_user()
+        if user.daily_limit_minutes != minutes:
+            user.daily_limit_minutes = minutes
+            self.repo.mark_plans_outdated()
+        self.repo.commit()
+        return minutes
 
 
 # ---------------------------------------------------------------------------
@@ -398,10 +424,14 @@ class PlanningService:
             if task.status != "concluida"
         ]
         start = start_date or today()
-        result = generate_plan(tasks, periods, start, PlannerConfig(daily_limit_minutes=daily_limit_minutes))
+        # Nunca agendar no passado: se o plano começa hoje, só a partir da hora atual.
+        not_before = now_time() if start == today() else None
+        result = generate_plan(
+            tasks, periods, start, PlannerConfig(daily_limit_minutes=daily_limit_minutes), not_before=not_before
+        )
 
         for previous in project.plans:
-            if previous.status == "ativo":
+            if previous.status in ("ativo", "desatualizado"):
                 previous.status = "substituido"
 
         explanations = [

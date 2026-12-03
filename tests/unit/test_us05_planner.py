@@ -162,3 +162,18 @@ def test_US05_respeita_a_ordem_das_tarefas_do_mesmo_entregavel():
     first_start = lambda tid: min((d, s) for d, s, _ in by_task[tid])  # noqa: E731
     assert last_end(1) <= first_start(2)
     assert last_end(2) <= first_start(3)
+
+
+def test_US05_nao_agenda_sessoes_no_passado_no_primeiro_dia():
+    """Regressão (03-12): um plano gerado às 17h colocava sessões às 9h do próprio dia."""
+    periods = [Period("livre", time(9), time(18), weekday=d) for d in range(7)]
+    result = generate_plan([task(1, 120, 7)], periods, START, not_before=time(16, 50))
+    first_day = [s for s in result.sessions if s.day == START]
+    assert all(to_min(s.start) >= 17 * 60 for s in first_day)  # 16:50 arredonda para 17:00
+    assert result.total_scheduled_minutes == 150
+
+
+def test_US05_sem_not_before_o_primeiro_dia_comeca_no_inicio_da_janela():
+    periods = [Period("livre", time(9), time(18), weekday=d) for d in range(7)]
+    result = generate_plan([task(1, 60, 7)], periods, START)
+    assert result.sessions[0].start == time(9)
