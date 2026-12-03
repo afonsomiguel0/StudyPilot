@@ -33,7 +33,7 @@ class ApiClient:
                 detail = "; ".join(f"{'.'.join(map(str, e.get('loc', [])[1:]))}: {e.get('msg')}" for e in detail)
             raise ApiError(response.status_code, str(detail))
         if response.status_code == 204:
-            return None
+            return True  # sucesso sem corpo (ex.: DELETE); None fica reservado para erro na UI
         return response.json()
 
     # Projetos
@@ -95,6 +95,9 @@ class ApiClient:
 
     def add_availability(self, **fields):
         return self._request("POST", "/api/availability", json=fields)
+
+    def set_daily_limit(self, minutes: int):
+        return self._request("PUT", "/api/availability/daily-limit", json={"daily_limit_minutes": minutes})
 
     def delete_availability(self, availability_id: int):
         return self._request("DELETE", f"/api/availability/{availability_id}")
