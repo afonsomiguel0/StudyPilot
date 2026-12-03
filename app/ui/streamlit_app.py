@@ -697,8 +697,7 @@ def page_plan(project: dict | None, progress: dict) -> None:
     m1.metric("Sessões", len(plan["sessions"]))
     m2.metric("Tempo planeado", fmt_minutes(plan["total_minutes"]))
     m3.metric("Versão", plan["version"], help=f"Gerado para começar em {fmt_date(plan['start_date'])}.")
-    for warning in plan["warnings"]:
-        st.warning(warning)
+    _plan_problems(plan)
 
     tab_week, tab_why = st.tabs(["📅 Agenda", "💡 Porquê esta ordem?"])
     with tab_week:
@@ -765,6 +764,39 @@ def page_plan(project: dict | None, progress: dict) -> None:
         with st.expander("Explicação detalhada de cada tarefa"):
             for e in explanations:
                 st.markdown(f"- **{e['task_title']}** — {e['text']}")
+
+
+def _plan_problems(plan: dict) -> None:
+    """Resume o que não coube no plano num só aviso, com o que fazer a seguir."""
+    explanations = plan["explanations"]
+    late = [e for e in explanations if e["days_left"] <= 0]
+    short = [e for e in explanations if e["days_left"] > 0 and e["unscheduled_minutes"] > 0]
+    if not late and not short:
+        if explanations:
+            st.success("Todas as tarefas cabem antes dos prazos.")
+        return
+    if short:
+        missing_total = sum(e["unscheduled_minutes"] for e in short)
+        st.warning(
+            f"**Não há tempo livre suficiente antes do prazo** para {len(short)} tarefa(s): "
+            f"faltam {fmt_minutes(missing_total)}. Pode acrescentar períodos livres, aumentar o limite diário "
+            "(passo 3) ou reduzir as estimativas das tarefas (passo 2)."
+        )
+    if late:
+        st.error(f"{len(late)} tarefa(s) têm o prazo hoje ou já passado e não foram agendadas.")
+    with st.expander("Ver as tarefas afetadas"):
+        for e in short:
+            st.markdown(
+                f"- **{e['task_title']}** — faltam {fmt_minutes(e['unscheduled_minutes'])} "
+                f"(prazo {fmt_date(e['deadline'])})"
+            )
+        for e in late:
+            st.markdown(f"- **{e['task_title']}** — prazo {fmt_date(e['deadline'])}")
+    c1, c2, _ = st.columns([1, 1, 2])
+    if c1.button("Ajustar o horário"):
+        go(STEP3)
+    if c2.button("Rever estimativas"):
+        go(STEP2)
 
 
 # ---------------------------------------------------------------------------- estrutura
